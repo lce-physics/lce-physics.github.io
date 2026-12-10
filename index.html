@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puissances – recopier et compléter</title>
+<meta name="claude:search" content="Interactive exercise sheets on powers (puissances) for students, in French, organised in browser-like tabs (Exercice 1 to 4). Each card shows an equation or expression with one empty box to fill in with the keyboard; the box turns green when correct and red when wrong. Buttons reveal the remaining solutions in orange and generate a new random set of exercises. Looks like a clean squared-paper worksheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, encouraging classroom tool
+   IDEA: a squared-paper exercise sheet (cahier quadrillé) with browser-like tabs per exercise
+   PICTURE: the exercise cards themselves, set in real math type
+   COLOUR and TYPE: white paper, ink blue, green/red/orange feedback; Lexend UI + STIX Two math
+   LAYOUT: title + toolbar, tabs, then a tinted panel with instruction, score bar and grid of cards */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fd,#0f1626);--paper:light-dark(#ffffff,#172034);--panel:light-dark(#e9eefa,#131c2e);--line:light-dark(#dfe6f4,#22304a);--ink:light-dark(#14213d,#e8eefb);--mute:light-dark(#5b6782,#9aa8c4);--acc:light-dark(#2f5bea,#7d9cff);--ok:#1f9d55;--okbg:light-dark(#e3f6ea,#123a26);--bad:#d64545;--badbg:light-dark(#fde6e6,#4a1c1f);--sol:#e8860c;--solbg:light-dark(#fff1dc,#43300f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip;
+ background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between;margin-bottom:22px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+button{font:500 16px Lexend,sans-serif;min-height:46px;padding:0 20px;border-radius:12px;border:2px solid transparent;cursor:pointer;transition:transform .12s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#new{background:var(--acc);color:#fff}
+#solve{background:var(--paper);color:var(--sol);border-color:var(--sol)}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 6px;scrollbar-width:none}
+.tab{flex:none;background:transparent;color:var(--mute);border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;padding:0 22px;font-size:17px;position:relative}
+.tab:hover{color:var(--ink);background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.tab[aria-selected=true]{background:var(--panel);color:var(--ink);border-color:var(--line);font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2.5vw,24px);margin-top:-1px}
+.consigne{margin:0 0 14px;font-size:17px;font-weight:500}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:18px}
+.score{font-weight:700;font-size:18px;white-space:nowrap}
+.prog{flex:1 1 160px;height:10px;border-radius:9px;background:var(--line);overflow:hidden;display:flex}
+.prog i{display:block;height:100%;transition:width .3s}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:14px}
+.leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+</style>
+<header>
+ <h1>Puissances</h1>
+ <div class="tools">
+  <button id="solve" type="button">Afficher les solutions</button>
+  <button id="new" type="button">Nouveaux exercices</button>
+ </div>
+</header>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<section class="panel" role="tabpanel" id="panel">
+ <p class="consigne" id="consigne"></p>
+ <div class="bar" id="bar">
+  <span class="score" id="score">0 / 0 réussis</span>
+  <div class="prog"><i id="pOk" style="background:var(--ok);width:0"></i><i id="pSol" style="background:var(--sol);width:0"></i></div>
+  <div class="leg"><span style="--c:var(--ok)">juste</span><span style="--c:var(--bad)">faux</span><span style="--c:var(--sol)">solution</span></div>
+ </div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.grid[hidden]{display:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 18px 20px;box-shadow:0 6px 18px -12px rgba(20,33,61,.35);display:flex;flex-direction:column;gap:10px}
+.lab{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:var(--bg);color:var(--acc)}
+.eq{font:25px/1.3 "STIX Two Text","Cambria Math",Georgia,serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:96px;overflow-x:auto;padding:4px 2px}
+.eq i{font-style:italic}
+.pw{white-space:nowrap;display:inline-flex;align-items:flex-start}
+.pw>span{display:inline-flex;align-items:center}
+.pw sup{font-size:.62em;line-height:1;margin-left:1px;position:relative;top:-.15em}
+.op{color:var(--mute);padding:0 4px}
+.t{display:inline-flex;align-items:center;white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.2}
+.fr>span{padding:2px 5px;display:inline-flex;align-items:center;white-space:nowrap}.fr>span+span{border-top:2px solid currentColor}
+.br{font-size:1.2em;line-height:1;font-weight:300}
+.br.big{font-size:2.3em}
+input.box{font:inherit;text-align:center;color:var(--ink);background:var(--bg);border:2px dashed var(--mute);border-radius:8px;width:3.2ch;height:1.6em;padding:0 2px;transition:background .15s,border-color .15s}
+sup input.box{font-size:16px;height:30px;width:3.6ch}
+input.box.ok{border:2px solid var(--ok);background:var(--okbg);color:var(--ok);font-weight:600}
+input.box.bad{border:2px solid var(--bad);background:var(--badbg);color:var(--bad);font-weight:600;animation:shake .25s}
+input.box.sol{border:2px solid var(--sol);background:var(--solbg);color:var(--sol);font-weight:600}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.empty{background:var(--paper);border:2px dashed var(--line);border-radius:18px;padding:56px 20px;text-align:center;color:var(--mute);font-size:18px}
+.tip{margin:18px 0 0;color:var(--mute);font-size:14px}
+</style>
+ <div id="grids"></div>
+</section>
+<p class="tip">Astuce : utilise la virgule pour les décimaux (0,5) et le signe moins pour les nombres négatifs (−3). Une fraction comme 1/4 est aussi acceptée. S’il manque une lettre, tape la lettre (a, b, x…). Appuie sur Entrée pour passer à la case suivante.</p>
+</div>
+
+<script>
+{
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const nz=(a,b)=>{let x;do{x=rnd(a,b)}while(x===0);return x};
+const fmt=x=>{const r=Math.round(x*1e9)/1e9;const s=Math.abs(r).toLocaleString('fr-FR',{maximumFractionDigits:6});return (r<0?'−':'')+s};
+const par=b=>b<0?`(${fmt(b)})`:fmt(b);
+const P=(b,e)=>`<span class="pw"><span>${b}</span><sup>${typeof e==='number'?fmt(e):e}</sup></span>`;
+const F=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const E='§E',B='§B';
+const op=s=>`<span class="op">${s}</span>`;
+const DOT=op('·'),DIV=op(':'),EQ=op('=');
+const LB='<span class="br">(</span>',RB='<span class="br">)</span>';
+const LBB='<span class="br big">(</span>',RBB='<span class="br big">)</span>';
+const sq=s=>`<span class="br">[</span>${s}<span class="br">]</span>`;
+
+/* ---------- Exercice 1 : recopier et compléter ---------- */
+const T1=[
+ ()=>{const a=rnd(2,9),m=rnd(2,9);let x,n;do{x=nz(-4,9);n=m+x}while(n===0||n===1);
+   const L=Math.random()<.5?[P(a,m),DOT,P(a,E)]:[P(a,E),DOT,P(a,m)];return{h:[...L,EQ,P(a,n)],ans:[x]}},
+ ()=>{const a=rnd(2,9),m=rnd(2,15),k=rnd(2,6);let x,n;do{x=nz(-12,8);n=m+x+k}while(n===0||n===1);
+   return{h:[P(a,m),DOT,P(a,E),DOT,P(a,k),EQ,P(a,n)],ans:[x]}},
+ ()=>{let a,b,c;do{a=pick([2,3,4,5,6,8]);b=pick([0.5,1.5,2.5,0.25,0.2]);c=a*b}while(Math.abs(c-1)<1e-9||Math.abs(c-a)<1e-9);
+   const n=rnd(3,12),miss=Math.random()<.5;const alt=v=>n%2===0?[v,-v]:[v];
+   return miss?{h:[P(fmt(c),n),EQ,P(a,n),DOT,P(B,n)],ans:alt(b)}:{h:[P(fmt(c),n),EQ,P(B,n),DOT,P(fmt(b),n)],ans:alt(a)}},
+ ()=>{const a=pick([2,3,4,5,9,-2,-3,-5]),max={2:9,3:6,4:4,5:4,9:3}[Math.abs(a)];const k=rnd(2,max),m=rnd(1,5),v=a**k;
+   const rhs=(v<0?op('−'):'')+F(1,fmt(Math.abs(v)));return{h:[P(par(a),m),DIV,P(par(a),E),EQ,rhs],ans:[m+k]}},
+ ()=>{let [q,r]=pick([[0.25,4],[0.5,2],[0.2,5],[0.125,8],[0.1,10],[1.25,0.8],[2.5,0.4]]);if(Math.random()<.4)[q,r]=[r,q];
+   const n=rnd(3,12);return{h:[P(fmt(q),n),DOT,P(B,n),EQ,'1'],ans:n%2===0?[r,-r]:[r]}},
+ ()=>{const a=rnd(2,9),m=rnd(4,14);let x,n;do{x=nz(-5,12);n=m-x}while(n===0||n===1);return{h:[F(P(a,m),P(a,E)),EQ,P(a,n)],ans:[x]}},
+ ()=>{const a=rnd(2,7),k=rnd(-6,-1);let x,n;do{x=nz(-9,9);n=x-k}while(n===0||n===1);
+   return Math.random()<.5?{h:[F(P(a,k),P(a,E)),EQ,P(a,k-x)],ans:[x]}:{h:[F(P(a,E),P(a,k)),EQ,P(a,n)],ans:[x]}},
+ ()=>{let a,m,x,t;do{a=pick([2,-2,3,-3,10,-10]);m=rnd(2,4);x=rnd(1,4);t=m*x}while(Math.abs(a)**t>10000||t<2);
+   return{h:[P(sq(P(par(a),m)),E),EQ,fmt(a**t)],ans:[x]}},
+ ()=>{const a=rnd(2,9);const k=rnd(2,5),x=nz(-4,6);return Math.random()<.5
+   ?{h:[P(LB+P(a,E)+RB,k),EQ,P(a,x*k)],ans:[x]}
+   :{h:[P(LB+P(a,k)+RB,E),EQ,P(a,x*k)],ans:[x]}}
+];
+const make1=()=>T1.map(f=>f).sort(()=>Math.random()-.5).map(f=>f());
+
+/* ---------- Exercice 2 : ramener à la même base ---------- */
+const POW={2:[2,4,8,16,32,64],3:[3,9,27,81],5:[5,25,125,625],7:[7,49,343]};
+function term(b,plain){const L=POW[b],j=rnd(1,L.length),n=L[j-1],kind=plain?pick(['p','p','n']):pick(['p','p','p','f','fp','n']);
+ if(kind==='p'){const e=nz(-7,7);return{h:e===1?String(n):P(n,e),k:j*e}}
+ if(kind==='f'&&j>1)return{h:F(1,n),k:-j};
+ if(kind==='fp'){const e=nz(-4,4);return e===1?{h:F(1,n),k:-j}:{h:P(LBB+F(1,n)+RBB,e),k:-j*e}}
+ return{h:String(n),k:j}}
+const okExp=t=>t!==0&&t!==1;
+const T2=[
+ ()=>{let b,t;do{b=pick([2,3,5,7]);t=[term(b),term(b),term(b)]}while(!okExp(t[0].k+t[1].k+t[2].k));
+   return{h:[t[0].h,DOT,t[1].h,DOT,t[2].h,EQ,P(b,E)],ans:[t[0].k+t[1].k+t[2].k]}},
+ ()=>{let b,t;do{b=pick([2,3,5]);t=[term(b,1),term(b,1),term(b,1)]}while(!okExp(t[0].k+t[1].k-t[2].k));
+   return{h:[F(t[0].h+' '+DOT+' '+t[1].h,t[2].h),EQ,P(b,E)],ans:[t[0].k+t[1].k-t[2].k]}},
+ ()=>{let b,t;do{b=pick([2,3,5,7]);t=[term(b),term(b)]}while(!okExp(t[0].k-t[1].k));
+   return{h:[t[0].h,DIV,t[1].h,EQ,P(b,E)],ans:[t[0].k-t[1].k]}},
+ ()=>{let b,e1,j,n,t3,tot;do{b=pick([2,3]);e1=nz(-8,8);j=rnd(1,3);n=POW[b][j-1];t3=term(b);tot=e1-j+t3.k}while(!okExp(tot));
+   const neg=(Math.abs(e1)%2===1)!==true;
+   return{h:[P(`(−${b})`,e1),DOT,LBB+op('−')+F(1,n)+RBB,DOT,t3.h,EQ,(neg?op('−'):'')+P(b,E)],ans:[tot]}},
+ ()=>{const G=pick([[10,[[2,5],[0.5,20],[4,2.5],[0.2,50],[0.4,25],[8,1.25]]],[6,[[2,3],[1.5,4],[0.5,12],[4,1.5]]],[12,[[3,4],[2,6],[1.5,8],[0.5,24]]]]);
+   let n,m;do{n=nz(-10,10);m=nz(-10,10)}while(Math.abs(n-m)<2);
+   const [x,y]=pick(G[1]),[u,v]=pick(G[1]),k=n-m;
+   return{h:[F(P(fmt(x),n)+' '+DOT+' '+P(fmt(y),n),P(fmt(u),m)+' '+DOT+' '+P(fmt(v),m)),EQ,P(B,k)],ans:k%2===0?[G[0],-G[0]]:[G[0]]}}
+];
+const make2=()=>[0,0,1,1,2,3,0,4].map(i=>T2[i]).sort(()=>Math.random()-.5).map(f=>f());
+
+/* ---------- Exercice 3 : simplifier sans exposants négatifs ---------- */
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const R=(n,d=1)=>{if(d<0){n=-n;d=-d}const k=gcd(n,d)||1;return{n:n/k,d:d/k}};
+const mulR=(x,y)=>R(x.n*y.n,x.d*y.d),invR=x=>R(x.d,x.n),powR=(x,e)=>e<0?powR(invR(x),-e):R(x.n**e,x.d**e);
+const M=(c,...p)=>{const v=[];for(let i=0;i<p.length;i+=2)v.push([p[i],p[i+1]]);return{t:'m',c,v}};
+const PR=(items,dot=true)=>({t:'p',items,dot}),PW=(b,e)=>({t:'w',b,e}),FR=(n,d)=>({t:'f',n,d});
+function val(x){
+ if(x.t==='m'){const e={};x.v.forEach(([v,k])=>e[v]=(e[v]||0)+k);return{c:R(x.c??1),e}}
+ if(x.t==='p'){return x.items.map(val).reduce((A,Bv)=>{const e={...A.e};for(const v in Bv.e)e[v]=(e[v]||0)+Bv.e[v];return{c:mulR(A.c,Bv.c),e}})}
+ if(x.t==='w'){const a=val(x.b),e={};for(const v in a.e)e[v]=a.e[v]*x.e;return{c:powR(a.c,x.e),e}}
+ const a=val(x.n),d=val(x.d),e={...a.e};for(const v in d.e)e[v]=(e[v]||0)-d.e[v];return{c:mulR(a.c,invR(d.c)),e}}
+const V=v=>`<i>${v}</i>`;
+function show(x){
+ if(x.t==='m'){const c=x.c==null?'':(x.c<0?'−'+Math.abs(x.c):String(x.c));return c+x.v.map(([v,k])=>k===1?V(v):P(V(v),k)).join('')}
+ if(x.t==='p')return x.items.map(show).join(x.dot?' '+DOT+' ':'');
+ if(x.t==='w')return x.b.t==='f'?P(LBB+show(x.b)+RBB,x.e):P(LB+show(x.b)+RB,x.e);
+ return F(show(x.n),show(x.d))}
+function result(x){
+ const {c,e}=val(x),vs=Object.keys(e).sort().filter(v=>e[v]!==0);
+ const pos=vs.filter(v=>e[v]>0),neg=vs.filter(v=>e[v]<0);
+ const sE=vs.filter(v=>Math.abs(e[v])>=2).map(v=>({k:'e',v}));
+ const sB=vs.filter(v=>Math.abs(e[v])>=2).map(v=>({k:'b',v}));
+ if(Math.abs(c.n)>=2)sB.push({k:'cn'});if(c.d>=2)sB.push({k:'cd'});
+ const side=s=>s.k==='cn'?1:s.k==='cd'?-1:Math.sign(e[s.v]);
+ const clash=(p,q)=>p.k==='b'&&q.k==='b'&&side(p)===side(q)&&Math.abs(e[p.v])===Math.abs(e[q.v]);
+ let sel=null;
+ if(Math.random()<.5){const opts=[];
+  for(const L of [sE,sB])for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(!clash(L[i],L[j]))opts.push([L[i],L[j]]);
+  if(opts.length)sel=pick(opts)}
+ if(!sel){const cs=sB.filter(s=>s.k!=='b');if(!sE.length&&!cs.length)return null;
+  sel=[cs.length&&(!sE.length||Math.random()<.3)?pick(cs):pick(sE)]}
+ const has=(k,v)=>sel.some(s=>s.k===k&&s.v===v);const ans=[];
+ const tokE=a=>{ans.push([a]);return '§E'+(ans.length-1)},tokB=a=>{ans.push([a]);return '§B'+(ans.length-1)};
+ const vh=v=>{const base=has('b',v)?tokB(v):V(v),ex=Math.abs(e[v]);return ex===1?base:P(base,has('e',v)?tokE(ex):ex)};
+ const num=(has('cn')?tokB(Math.abs(c.n)):(Math.abs(c.n)!==1||!pos.length?String(Math.abs(c.n)):''))+pos.map(vh).join('');
+ const den=(has('cd')?tokB(c.d):(c.d>1?String(c.d):''))+neg.map(vh).join('');
+ return{h:(c.n<0?op('−'):'')+(den?F(num,den):num),ans}}
+const T3=[
+ ()=>FR(M(rnd(2,9),'x',rnd(2,9)),M(null,'y',-rnd(2,6))),
+ ()=>M(null,'a',-rnd(2,6),'b',-rnd(2,7)),
+ ()=>FR(M(null,'a',nz(-6,6),'b',nz(-8,8)),M(rnd(2,9),'c',nz(-5,5),'d',nz(-6,6))),
+ ()=>FR(M(null,'a',rnd(2,6),'b',rnd(2,6),'a',-rnd(3,9)),M(null,'a',rnd(1,4),'b',-rnd(1,5),'b',rnd(1,4))),
+ ()=>PR([M(rnd(2,6),'a',rnd(2,5),'b',1),M(rnd(2,6),'a',1,'b',-rnd(2,7))]),
+ ()=>FR(PR([M(null,'a',rnd(2,6)),PW(M(null,'a',nz(-5,5)),rnd(2,4))],false),M(null,'a',rnd(3,14),'a',rnd(3,16))),
+ ()=>{const k=pick([2,3,10]);return PW(M(k,'a',1,'x',-rnd(1,4),'y',rnd(2,5)),k===10?rnd(2,3):rnd(2,4))},
+ ()=>FR(PW(M(pick([2,3,5]),'x',rnd(2,7),'y',1),3),M(pick([5,9,25,27,4,6]),'x',rnd(2,8),'y',rnd(2,6))),
+ ()=>PW(PR([M(-rnd(2,4),'a',rnd(1,3),'b',1),M(rnd(2,3),'a',1,'b',rnd(1,3))]),2),
+ ()=>PW(FR(M(pick([2,3]),'a',-rnd(1,5)),M(null,'b',rnd(2,4))),-rnd(2,3)),
+ ()=>FR(PR([PW(M(-rnd(2,4),'a',rnd(2,8)),2),M(null,'a',-rnd(5,20))]),M(null,'a',-rnd(5,16))),
+ ()=>FR(PR([PW(M(null,'x',rnd(2,4),'y',-1),rnd(2,4)),M(null,'x',1)],false),M(null,'x',1,'y',-rnd(2,8)))
+];
+const make3=()=>T3.map(f=>{let r,x;do{x=f();r=result(x)}while(!r);return{h:[show(x),EQ,r.h],boxes:r.ans}});
+
+/* ---------- Tabs & interaction ---------- */
+const SETS=[
+ {name:'Exercice 1',cons:'Recopier et compléter : écris le nombre qui manque dans chaque case.',make:make1},
+ {name:'Exercice 2',cons:'Calculer en ramenant toutes les puissances à la même base.',make:make2},
+ {name:'Exercice 3',cons:'Simplifier et écrire sans exposants négatifs.',make:make3},
+ {name:'Exercice 4',cons:'',make:null}
+];
+const tabs=document.getElementById('tabs'),grids=document.getElementById('grids');
+let cur=0;
+tabs.innerHTML=SETS.map((s,i)=>`<button class="tab" role="tab" type="button" id="tab${i+1}" data-t="${i}" aria-selected="false">${s.name}</button>`).join('');
+grids.innerHTML=SETS.map((s,i)=>`<div class="grid" id="g${i}" hidden></div>`).join('');
+SETS.forEach((s,i)=>{s.g=document.getElementById('g'+i);s.ex=[];if(s.make)build(i);else{s.g.className='';s.g.innerHTML='<div class="empty">Cette série d’exercices arrive bientôt.</div>'}});
+
+function parse(s){s=s.replace(/[−–]/g,'-').replace(/\s/g,'').replace(',','.');
+ if(/^-?\d+(\.\d+)?$/.test(s))return Number(s);
+ const f=s.match(/^(-?\d+)\/(\d+)$/);if(f&&+f[2]!==0)return f[1]/f[2];return NaN}
+function size(i){i.style.width=(Math.max(2,i.value.length)+1.6)+'ch'}
+function build(t){const S=SETS[t];S.ex=S.make().map(e=>e.boxes?e:{h:e.h,boxes:[e.ans]});
+ S.g.innerHTML=S.ex.map((e,i)=>{const h=e.h.map(p=>`<span class="t">${p}</span>`).join('').replace(/§([EB])(\d*)/g,(m,k,n)=>`<input class="box" data-t="${t}" data-i="${i}" data-k="${n||0}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${k==='E'?'exposant manquant':'base manquante'}">`);
+  return`<article class="card"><div class="lab">${'abcdefghijkl'[i]}</div><div class="eq">${h}</div></article>`}).join('');
+ if(t===cur){update();const f=S.g.querySelector('input');if(f&&matchMedia('(pointer:fine)').matches)f.focus()}}
+function show_(t){cur=t;const S=SETS[t];
+ tabs.querySelectorAll('.tab').forEach((b,i)=>b.setAttribute('aria-selected',i===t));
+ SETS.forEach((s,i)=>s.g.hidden=i!==t);
+ document.getElementById('consigne').textContent=S.cons;document.getElementById('consigne').hidden=!S.cons;
+ document.getElementById('bar').hidden=!S.make;
+ document.getElementById('solve').disabled=document.getElementById('new').disabled=!S.make;
+ update()}
+const ansOf=i=>SETS[+i.dataset.t].ex[+i.dataset.i].boxes[+i.dataset.k];
+const showAns=a=>typeof a==='string'?a:fmt(a);
+function check(inp){const v=inp.value.trim();inp.classList.remove('ok','bad');size(inp);
+ if(v===''||/^[-−–]$/.test(v)){update();return}
+ const A=ansOf(inp),n=parse(v);
+ const good=A.some(a=>typeof a==='string'?a===v.toLowerCase():(!isNaN(n)&&Math.abs(a-n)<1e-9));
+ inp.classList.add(good?'ok':'bad');update()}
+function update(){const g=SETS[cur].g,all=g.querySelectorAll('input'),ok=g.querySelectorAll('input.ok').length,sol=g.querySelectorAll('input.sol').length,t=all.length||1;
+ document.getElementById('score').textContent=`${ok} / ${all.length} réussis`+(sol?` · ${sol} affichés`:'');
+ document.getElementById('pOk').style.width=ok/t*100+'%';document.getElementById('pSol').style.width=sol/t*100+'%'}
+grids.addEventListener('input',e=>{if(e.target.matches('input.box'))check(e.target)});
+grids.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input.box')){const l=[...SETS[cur].g.querySelectorAll('input:not([readonly])')];const n=l[l.indexOf(e.target)+1];if(n)n.focus();else e.target.blur()}});
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;const t=+b.dataset.t;show_(t);try{history.replaceState(null,'','#exercice-'+(t+1))}catch(_){}});
+tabs.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=(cur+(e.key==='ArrowRight'?1:SETS.length-1))%SETS.length;show_(t);document.getElementById('tab'+(t+1)).focus()});
+document.getElementById('solve').addEventListener('click',()=>{const S=SETS[cur];S.g.querySelectorAll('input.box:not(.ok)').forEach(i=>{i.value=showAns(ansOf(i)[0]);i.classList.remove('bad');i.classList.add('sol');i.readOnly=true;size(i)});update()});
+document.getElementById('new').addEventListener('click',()=>build(cur));
+const h=location.hash.match(/^#exercice-([1-4])$/);show_(h?+h[1]-1:0);
+}
+</script>
+</body>
+</html>
