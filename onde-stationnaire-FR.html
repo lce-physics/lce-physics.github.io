@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onde stationnaire par réflexion</title>
+<meta name="claude:search" content="Simulation de physique interactive : une onde incidente se réfléchit sur une extrémité fixe ou libre et se superpose à l’onde réfléchie pour former une onde stationnaire. Onde incidente (rouge), réfléchie (bleue) et résultante (foncée) avec nœuds et ventres, démarrage/pause, ralenti et pas à pas. Animation canvas moderne dans le style d’une applet de physique.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Onde stationnaire – simulation canvas autonome, sans bibliothèque */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fb,#0e1422);--card:light-dark(#fff,#161f33);--line:light-dark(#dde4f0,#26324b);--ink:light-dark(#14213d,#e8eefb);--mute:light-dark(#5b6782,#9aa8c4);--acc:light-dark(#2f5bea,#7d9cff);--red:light-dark(#e0353b,#ff6b6f);--blue:light-dark(#2563eb,#6ea2ff);--res:light-dark(#111827,#f4f6fb);--grid:light-dark(#edf1f8,#1d2840)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3.5vw,40px) max(4vw,14px)}
+h1{font-size:clamp(28px,4.5vw,42px);line-height:1.08;margin:0 0 6px}
+.sub{margin:0 0 20px;color:var(--mute)}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+@media(max-width:860px){.lay{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px -16px rgba(20,33,61,.4)}
+.stage{padding:12px}
+.fig{position:relative;height:clamp(300px,46vw,460px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;padding:8px 6px 2px;color:var(--mute);font-size:14px}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ctl{padding:18px;display:flex;flex-direction:column;gap:18px}
+.row{display:flex;gap:10px}
+button{flex:1;font:500 16px Lexend,sans-serif;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+legend{font-weight:700;font-size:14px;color:var(--mute);margin-bottom:4px}
+label{display:flex;align-items:center;gap:10px;min-height:34px;cursor:pointer}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);margin:0}
+select{font:15px Lexend,sans-serif;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.sw{width:22px;height:4px;border-radius:2px;display:inline-block}
+.info{margin-top:18px;padding:18px 20px;color:var(--ink)}
+.info h2{font-size:19px;margin:0 0 6px}.info p{margin:0 0 10px;max-width:75ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Onde stationnaire par réflexion</h1>
+<p class="sub">Une onde se propage vers une extrémité, s’y réfléchit et se superpose à elle-même.</p>
+
+<div class="lay">
+ <div class="card stage">
+  <div class="fig"><canvas id="cv" aria-label="Animation des ondes"></canvas></div>
+  <div class="stat"><span>Temps : <b id="time">t = 0,000 T</b></span><span id="phase">L’onde incidente se propage vers la droite.</span></div>
+ </div>
+
+ <div class="card ctl">
+  <div class="row"><button id="reset" type="button">Réinitialiser</button><button id="start" class="main" type="button">Démarrer</button></div>
+  <fieldset><legend>Réflexion</legend>
+   <label><input type="radio" name="end" value="fixed" checked> sur une extrémité fixe</label>
+   <label><input type="radio" name="end" value="free"> sur une extrémité libre</label>
+  </fieldset>
+  <fieldset><legend>Déroulement</legend>
+   <label><input type="radio" name="mode" value="cont" checked> animation continue</label>
+   <label><input type="radio" name="mode" value="step"> pas à pas</label>
+   <label style="padding-left:30px">Pas
+    <select id="dt"><option value="0.0625">T/16</option><option value="0.125" selected>T/8</option><option value="0.25">T/4</option><option value="0.5">T/2</option></select></label>
+   <label><input type="checkbox" id="slow"> Ralenti (10× plus lent)</label>
+  </fieldset>
+  <fieldset><legend>Affichage</legend>
+   <label><input type="checkbox" id="sIn" checked> <span class="sw" style="background:var(--red)"></span> onde incidente</label>
+   <label><input type="checkbox" id="sRe" checked> <span class="sw" style="background:var(--blue)"></span> onde réfléchie</label>
+   <label><input type="checkbox" id="sRes" checked> <span class="sw" style="background:var(--res)"></span> onde résultante</label>
+   <label><input type="checkbox" id="sNod" checked> Nœuds (N) et ventres (V)</label>
+  </fieldset>
+ </div>
+</div>
+
+<div class="card info">
+ <h2>Que se passe-t-il ?</h2>
+ <p>À gauche, un excitateur produit une onde progressive (rouge). Lorsqu’elle atteint l’extrémité droite, une onde réfléchie (bleue) repart vers la gauche. Là où les deux ondes sont présentes, leurs élongations s’additionnent pour donner l’onde résultante (foncée).</p>
+ <p><b>Extrémité fixe :</b> l’onde est réfléchie avec un déphasage de π. À l’extrémité, l’élongation est toujours nulle : on y trouve un nœud de vibration. <b>Extrémité libre :</b> l’onde est réfléchie sans déphasage. L’extrémité oscille avec une amplitude double : on y trouve un ventre de vibration.</p>
+ <p>Deux nœuds voisins (de même que deux ventres voisins) sont distants de λ/2. Contrairement à une onde progressive, tous les points situés entre deux nœuds vibrent en phase, et la forme de l’onde ne se déplace plus.</p>
+</div>
+</div>
+
+<script>
+{
+// ---------- Modèle (longueurs en longueurs d’onde λ, temps en périodes T) ----------
+const L=4.25;           // distance excitateur – extrémité réfléchissante
+const SEC_PER_T=1.4;    // durée réelle d’une période à vitesse normale
+let t=0,running=false,started=false,last=0,acc=0;
+let end='fixed',mode='cont';
+const $=id=>document.getElementById(id);
+const show={in:true,re:true,res:true,nod:true};
+
+const TAU=2*Math.PI;
+const yIn=(x,t)=>(x<=t&&x<=L)?Math.sin(TAU*(t-x)):null;            // front en x = c·t, c = λ/T
+const yRe=(x,t)=>{const tr=t-L; if(tr<0||x<L-tr)return null;         // front réfléchi
+  const s=Math.sin(TAU*(t-(2*L-x)));return end==='fixed'?-s:s};
+const yRes=(x,t)=>{const a=yIn(x,t),b=yRe(x,t);if(a===null&&b===null)return null;return (a||0)+(b||0)};
+
+// ---------- Dessin ----------
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1;
+function resize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);draw()}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+
+function draw(){
+ if(!W)return;
+ const C={red:css('--red'),blue:css('--blue'),res:css('--res'),grid:css('--grid'),mute:css('--mute'),line:css('--line'),ink:css('--ink'),acc:css('--acc')};
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ const x0=Math.max(36,W*.06),x1=W-Math.max(40,W*.07),k=(x1-x0)/L;
+ const yAx=H*.46,A=Math.min(H*.17,k*.55);
+ const X=x=>x0+x*k,Y=y=>yAx-y*A;
+ // quadrillage
+ ctx.lineWidth=1;ctx.strokeStyle=C.grid;
+ for(let i=0;i<=L*4;i++){const xx=X(i/4);ctx.beginPath();ctx.moveTo(xx,Y(2.3));ctx.lineTo(xx,Y(-2.3));ctx.stroke()}
+ for(let j=-2;j<=2;j++){ctx.beginPath();ctx.moveTo(x0,Y(j));ctx.lineTo(x1,Y(j));ctx.stroke()}
+ ctx.strokeStyle=C.mute;ctx.beginPath();ctx.moveTo(x0,yAx);ctx.lineTo(x1,yAx);ctx.stroke();
+ // échelle λ
+ ctx.fillStyle=C.mute;ctx.font='13px Lexend,sans-serif';ctx.textAlign='center';
+ const ys=Y(2.3)-14;ctx.beginPath();ctx.moveTo(X(0),ys);ctx.lineTo(X(1),ys);ctx.moveTo(X(0),ys-5);ctx.lineTo(X(0),ys+5);ctx.moveTo(X(1),ys-5);ctx.lineTo(X(1),ys+5);ctx.stroke();
+ ctx.fillText('λ',X(.5),ys-7);
+ // nœuds et ventres (seulement là où l’onde stationnaire est établie)
+ const tr=t-L;
+ if(show.nod&&tr>0){
+  const reach=L-Math.min(tr,L);
+  // distance d à l’extrémité : fixe -> nœud en d = n·λ/2, libre -> ventre en d = n·λ/2
+  for(let i=0;i<=4*L;i++){
+   const d=i*.25,x=L-d;if(x<reach-1e-9||x<-1e-9)continue;
+   const even=i%2===0,lab=(end==='fixed')===even?'N':'V';
+   const px=X(x),py=Y(-2.3)-2;
+   ctx.fillStyle=lab==='N'?C.acc:'#e8860c';
+   if(lab==='N'){ctx.beginPath();ctx.arc(px,yAx,4.5,0,TAU);ctx.fill()}
+   ctx.beginPath();ctx.moveTo(px,py-12);ctx.lineTo(px-6,py);ctx.lineTo(px+6,py);ctx.closePath();ctx.fill();
+   ctx.fillStyle=C.ink;ctx.font='600 13px Lexend,sans-serif';ctx.fillText(lab,px,py+16);
+  }
+ }
+ // ondes
+ const curve=(f,col,w)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.beginPath();let pen=false;
+  const n=Math.ceil((x1-x0)/1.5);for(let i=0;i<=n;i++){const x=L*i/n,y=f(x,t);if(y===null){pen=false;continue}
+   if(!pen){ctx.moveTo(X(x),Y(y));pen=true}else ctx.lineTo(X(x),Y(y))}ctx.stroke()};
+ if(show.in)curve(yIn,C.red,2.2);
+ if(show.re)curve(yRe,C.blue,2.2);
+ if(show.res)curve(yRes,C.res,3.2);
+ // excitateur à gauche
+ const ye=Y(yIn(0,t)??0);
+ ctx.fillStyle=C.line;ctx.fillRect(x0-26,Y(1.3),8,Y(-1.3)-Y(1.3));
+ ctx.fillStyle=C.red;ctx.beginPath();ctx.roundRect(x0-30,ye-9,16,18,4);ctx.fill();
+ ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0-14,ye);ctx.lineTo(x0,ye);ctx.stroke();
+ // extrémité à droite
+ const xe=X(L);
+ if(end==='fixed'){
+  ctx.fillStyle=C.line;ctx.fillRect(xe,Y(2.4),14,Y(-2.4)-Y(2.4));
+  ctx.strokeStyle=C.mute;ctx.lineWidth=1.2;
+  for(let yy=Y(2.4);yy<Y(-2.4);yy+=10){ctx.beginPath();ctx.moveTo(xe+14,yy);ctx.lineTo(xe+24,yy+10);ctx.stroke()}
+  ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(xe,yAx,5,0,TAU);ctx.fill();
+ }else{
+  ctx.strokeStyle=C.mute;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(xe+8,Y(2.4));ctx.lineTo(xe+8,Y(-2.4));ctx.stroke();
+  const yr=yRes(L,t);const py=Y(yr??0);
+  ctx.strokeStyle=C.ink;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(xe+8,py,8,5,0,0,TAU);ctx.stroke();
+ }
+}
+
+// ---------- Déroulement ----------
+function status(){
+ $('time').textContent='t = '+t.toLocaleString('fr-FR',{minimumFractionDigits:3,maximumFractionDigits:3})+' T';
+ $('phase').textContent=t<L?'L’onde incidente se propage vers la droite.':t<2*L?'L’onde réfléchie revient – l’onde stationnaire se forme.':'Onde stationnaire sur toute la longueur.';
+ $('start').textContent=mode==='step'?'Pas suivant':running?'Pause':started?'Reprendre':'Démarrer';
+}
+function frame(now){
+ if(!running)return;
+ const dtReal=Math.min(.1,(now-last)/1000);last=now;
+ t+=dtReal/SEC_PER_T/($('slow').checked?10:1);
+ draw();status();requestAnimationFrame(frame);
+}
+function play(){running=true;started=true;last=performance.now();requestAnimationFrame(frame);status()}
+function pause(){running=false;status()}
+function reset(){running=false;started=false;t=0;draw();status()}
+$('start').addEventListener('click',()=>{
+ if(mode==='step'){started=true;t=Math.round((t+ +$('dt').value)*1e6)/1e6;draw();status();return}
+ running?pause():play()});
+$('reset').addEventListener('click',reset);
+document.querySelectorAll('input[name=end]').forEach(r=>r.addEventListener('change',()=>{end=r.value;reset()}));
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{mode=r.value;if(mode==='step')running=false;status()}));
+for(const [id,key] of [['sIn','in'],['sRe','re'],['sRes','res'],['sNod','nod']])$(id).addEventListener('change',e=>{show[key]=e.target.checked;draw()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+status();
+}
+</script>
+</body>
+</html>
