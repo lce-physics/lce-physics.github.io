@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ondes stationnaires longitudinales</title>
+<meta name="claude:search" content="Simulation de physique interactive des ondes stationnaires longitudinales (ondes sonores) dans une colonne d’air. On choisit un tuyau aux extrémités ouvertes ou fermées, on passe du mode fondamental aux harmoniques, on modifie la longueur du tuyau et on marque des particules d’air. Particules animées, coloration de la pression et graphiques du déplacement et de la pression avec nœuds et ventres, dans un style de laboratoire clair et moderne.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, précis, comme un bon instrument de laboratoire
+   IDEA: un poste de mesure à oscilloscope : tuyau en haut, deux courbes en dessous sur un axe x commun
+   PICTURE: la colonne d’air qui vibre avec coloration de la pression, en grand, puis déplacement et pression
+   COLOUR and TYPE: blanc craie / gris nuit, pétrole pour le déplacement, corail/bleu pour sur-/dépression, magenta pour la particule marquée ; Manrope
+   LAYOUT: titre, poste de mesure à gauche et commandes à droite ; explication courte en dessous */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f0,#0d1012);--panel:light-dark(#ffffff,#161a1d);--ink:light-dark(#14171a,#e8ece9);
+--mut:light-dark(#646c69,#8f9895);--line:light-dark(#dfe2dc,#2a3034);--soft:light-dark(#eef0eb,#1e2326);
+--disp:light-dark(#0b8686,#3ccac4);--over:light-dark(#e0533a,#ff7a5c);--under:light-dark(#2f6fd6,#5f9dff);
+--dot:light-dark(#2b3136,#c9d1cd);--sel:light-dark(#c2187a,#ff5fb0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--disp);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=STIX+Two+Text:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:12px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.lead{margin:0;color:var(--mut);max-width:62ch}
+</style>
+<header class="band"><div class="in">
+  <h1>Ondes stationnaires longitudinales</h1>
+  <p class="lead">Modes propres d’une colonne d’air : comment les particules d’air se déplacent, où se trouvent les nœuds et les ventres, et quel est le lien entre déplacement et pression.</p>
+</div></header>
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 12px 32px -18px rgb(0 0 0/.25)}
+.stage{padding:14px 14px 10px}
+.fig{position:relative;height:clamp(460px,62vh,600px)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+.under{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center;padding:10px 6px 2px;font-size:14px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px}
+.legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.ctrl{padding:22px;display:grid;gap:22px}
+.lbl{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 8px}
+.seg{display:grid;gap:6px}
+.seg button{min-height:44px;border:1px solid var(--line);background:var(--soft);border-radius:12px;text-align:left;padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:background .15s,border-color .15s}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seg svg{flex:none}
+.modes{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-size:20px;font-weight:700;line-height:1}
+.ib:disabled{opacity:.35;cursor:default}
+.mname{text-align:center;font-weight:700;line-height:1.25}
+.mname small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.dots b{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots b.on{background:var(--disp)}
+.len{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--disp);height:44px}
+.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 10px;height:44px}
+.num input{width:100%;border:0;background:none;font-size:16px;font-weight:700;text-align:right;outline:none}
+.num span{color:var(--mut);margin-left:4px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.res small{display:block;color:var(--mut);font-size:13px;font-weight:600}
+.res strong{font-size:clamp(22px,2.4vw,26px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.formula{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.formula b{color:var(--ink)}
+.play{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pb{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:700;cursor:pointer}
+.pb.main{background:var(--disp);border-color:var(--disp);color:#fff}
+.pb[aria-pressed=true]{border-color:var(--ink)}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}.ctrl{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@media(max-width:600px){.stage{padding:8px}.ctrl{padding:16px}.fig{height:470px}}
+</style>
+<main class="band" style="padding-top:12px"><div class="in lab">
+  <section class="card stage" aria-label="Simulation">
+    <div class="fig"><canvas id="cv" aria-label="Tuyau avec des particules d’air en vibration, et en dessous les graphiques du déplacement et de la pression"></canvas></div>
+    <div class="under">
+      <div class="legend">
+        <span><i style="background:var(--over)"></i>Surpression</span>
+        <span><i style="background:var(--under)"></i>Dépression</span>
+        <span><i style="background:var(--disp)"></i>Déplacement</span>
+        <span><i style="background:var(--sel);border-radius:50%"></i>particule marquée</span>
+      </div>
+      <span id="hint">Clique dans le tuyau pour suivre une particule.</span>
+    </div>
+  </section>
+
+  <aside class="card ctrl" aria-label="Réglages">
+    <div>
+      <p class="lbl">Tuyau</p>
+      <div class="seg" id="types">
+        <button data-t="oo" aria-pressed="true"><svg width="38" height="16" viewBox="0 0 38 16"><path d="M2 2H36M2 14H36" stroke="currentColor" stroke-width="2"/></svg>Deux extrémités ouvertes</button>
+        <button data-t="oc" aria-pressed="false"><svg width="38" height="16" viewBox="0 0 38 16"><path d="M2 2H36M2 14H36" stroke="currentColor" stroke-width="2"/><path d="M2 1V15" stroke="currentColor" stroke-width="4"/></svg>Une extrémité ouverte</button>
+        <button data-t="cc" aria-pressed="false"><svg width="38" height="16" viewBox="0 0 38 16"><path d="M2 2H36M2 14H36" stroke="currentColor" stroke-width="2"/><path d="M2 1V15M36 1V15" stroke="currentColor" stroke-width="4"/></svg>Deux extrémités fermées</button>
+      </div>
+    </div>
+    <div>
+      <p class="lbl">Mode de vibration</p>
+      <div class="modes">
+        <button class="ib" id="down" aria-label="Plus grave">−</button>
+        <div class="mname" id="mname">Mode fondamental<small>son le plus grave</small></div>
+        <button class="ib" id="up" aria-label="Plus aigu">+</button>
+      </div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div>
+      <p class="lbl"><label for="lenIn">Longueur du tuyau</label></p>
+      <div class="len">
+        <input type="range" id="lenR" min="0.1" max="5" step="0.01" value="1" aria-label="Longueur du tuyau">
+        <div class="num"><input id="lenIn" inputmode="decimal" value="1,00"><span>m</span></div>
+      </div>
+    </div>
+    <div class="res">
+      <div><small>Longueur d’onde λ</small><strong id="lam">2,000 m</strong></div>
+      <div><small>Fréquence f</small><strong id="freq">171,8 Hz</strong></div>
+      <div class="formula" id="formula"></div>
+    </div>
+    <div class="play">
+      <button class="pb main" id="run">Pause</button>
+      <button class="pb" id="slow" aria-pressed="false">Ralenti</button>
+      <button class="pb" id="clear" style="grid-column:1/-1">Supprimer le marquage</button>
+    </div>
+  </aside>
+</div></main>
+
+<style>
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px 40px;border-top:1px solid var(--line);padding-top:28px}
+.ex h2{font-size:18px;line-height:1.3;margin:0 0 6px}
+.ex p{margin:0;color:var(--mut);max-width:60ch}
+.cred{margin-top:28px;font-size:14px;color:var(--mut)}
+.cred a{color:var(--disp)}
+</style>
+<section class="band" style="padding-top:8px"><div class="in">
+  <div class="ex">
+    <div><h2>Extrémité ouverte : ventre, extrémité fermée : nœud</h2><p>À une extrémité ouverte, les particules peuvent vibrer librement : on y trouve toujours un ventre de déplacement (V). Contre une paroi, elles ne peuvent pas bouger : on y trouve un nœud de déplacement (N).</p></div>
+    <div><h2>Pression et mouvement sont décalés</h2><p>Là où les particules ne bougent pas, l’air est tour à tour comprimé et détendu : ventre de pression. Là où elles vibrent le plus fort, la pression reste constante : nœud de pression.</p></div>
+    <div><h2>Longueur d’onde et fréquence</h2><p>Le calcul utilise la vitesse du son c = 343,5 m/s (air à 20 °C) ; le diamètre du tuyau est négligé. En réalité, les déplacements sont beaucoup plus petits et le mouvement beaucoup plus rapide qu’ici.</p></div>
+  </div>
+  <p class="cred">D’après la simulation HTML5 de Walter Fendt : <a href="https://www.walter-fendt.de/html5/phfr/standinglongitudinalwaves_fr.htm">walter-fendt.de</a></p>
+</div></section>
+
+<script>
+{
+const C = 343.5, NMAX = 6;
+const TYPES = {
+  oo: {phi: 0, lam: (L, n) => 2 * L / n, f: 'L = n · λ/2', l: true, r: true},
+  oc: {phi: -Math.PI / 2, lam: (L, n) => 4 * L / (2 * n - 1), f: 'L = (2n − 1) · λ/4', l: false, r: true},
+  cc: {phi: -Math.PI / 2, lam: (L, n) => 2 * L / n, f: 'L = n · λ/2', l: false, r: false}
+};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S = {t: 'oo', n: 1, L: 1, run: !reduce, slow: false, time: 0.6, sel: -1};
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, parts = [], col = {};
+
+const fmt = (v, d) => v.toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtSig = v => v >= 100 ? fmt(v, 1) : v >= 10 ? fmt(v, 2) : fmt(v, 3);
+const lam = () => TYPES[S.t].lam(S.L, S.n);
+const kk = () => 2 * Math.PI / lam();
+const disp = x => Math.cos(kk() * x + TYPES[S.t].phi);   // amplitude du déplacement (normalisée)
+const pres = x => Math.sin(kk() * x + TYPES[S.t].phi);   // amplitude de la pression (normalisée)
+
+function points(base) {          // positions où k·x + φ = base + m·π
+  const out = [], k = kk(), phi = TYPES[S.t].phi;
+  for (let m = -3; m < 40; m++) {
+    const x = (base + m * Math.PI - phi) / k;
+    if (x > -1e-9 && x < S.L + 1e-9) out.push(Math.min(Math.max(x, 0), S.L));
+  }
+  return out;
+}
+
+function geo() {
+  const x0 = 46, x1 = W - 22, ty0 = 14, th = Math.round(H * 0.3);
+  const g1 = ty0 + th + 34, gh = (H - g1 - 26 - 28) / 2, g2 = g1 + gh + 28;
+  return {x0, x1, tw: x1 - x0, ty0, ty1: ty0 + th, g1, g2, gh};
+}
+
+function makeParticles() {
+  const g = geo(); let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const cols = Math.max(28, Math.round(g.tw / 10)), rows = Math.max(6, Math.round((g.ty1 - g.ty0) / 16));
+  parts = [];
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++)
+    parts.push({u: Math.min(0.995, Math.max(0.005, (i + 0.5 + (rnd() - 0.5) * 0.7) / cols)), v: (j + 0.5 + (rnd() - 0.5) * 0.6) / rows});
+  S.sel = -1;
+}
+
+function resize() {
+  const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = W * d; cv.height = H * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  makeParticles();
+}
+const ro = new ResizeObserver(resize); ro.observe(cv);
+
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['ink', 'mut', 'line', 'soft', 'disp', 'over', 'under', 'dot', 'sel', 'panel'])
+    col[k] = cs.getPropertyValue('--' + k).trim();
+  const probe = document.createElement('i'); // résoudre light-dark()
+  probe.style.display = 'none'; document.body.appendChild(probe);
+  for (const k in col) { probe.style.color = `var(--${k})`; col[k] = getComputedStyle(probe).color; }
+  probe.remove();
+}
+const withA = (c, a) => c.replace(/^rgb\(([^)]+)\)$/, `rgba($1, ${a})`);
+
+function ampPx(g) { return Math.min(0.045 * g.tw, 0.07 * lam() / S.L * g.tw); }
+
+function draw() {
+  if (!W) return;
+  const g = geo(), T = TYPES[S.t], c = Math.cos(S.time * 2 * Math.PI);
+  const X = x => g.x0 + x / S.L * g.tw;
+  ctx.clearRect(0, 0, W, H);
+  const dn = points(Math.PI / 2), an = points(0);
+
+  // lignes repères aux nœuds de déplacement
+  ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = col.line; ctx.lineWidth = 1;
+  for (const x of dn) { ctx.beginPath(); ctx.moveTo(X(x), g.ty0); ctx.lineTo(X(x), g.g2 + g.gh); ctx.stroke(); }
+  ctx.restore();
+
+  // tuyau : coloration de la pression
+  for (let px = 0; px < g.tw; px += 3) {
+    const p = pres(px / g.tw * S.L) * c;
+    ctx.fillStyle = withA(p > 0 ? col.over : col.under, Math.abs(p) * 0.32);
+    ctx.fillRect(g.x0 + px, g.ty0, 3.5, g.ty1 - g.ty0);
+  }
+  // particules
+  const A = ampPx(g), th = g.ty1 - g.ty0;
+  ctx.save(); ctx.beginPath(); ctx.rect(g.x0 - (T.l ? A + 6 : 0), g.ty0, g.tw + (T.l ? A + 6 : 0) + (T.r ? A + 6 : 0), th); ctx.clip();
+  ctx.fillStyle = col.dot;
+  parts.forEach((p, i) => {
+    if (i === S.sel) return;
+    const x = X(p.u * S.L) + A * disp(p.u * S.L) * c;
+    ctx.beginPath(); ctx.arc(x, g.ty0 + 4 + p.v * (th - 8), 2.1, 0, 7); ctx.fill();
+  });
+  ctx.restore();
+  // parois du tuyau
+  ctx.strokeStyle = col.ink; ctx.lineCap = 'round';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(g.x0 - 2, g.ty0); ctx.lineTo(g.x1 + 2, g.ty0); ctx.moveTo(g.x0 - 2, g.ty1); ctx.lineTo(g.x1 + 2, g.ty1); ctx.stroke();
+  ctx.lineWidth = 7;
+  if (!T.l) { ctx.beginPath(); ctx.moveTo(g.x0 - 3, g.ty0); ctx.lineTo(g.x0 - 3, g.ty1); ctx.stroke(); }
+  if (!T.r) { ctx.beginPath(); ctx.moveTo(g.x1 + 3, g.ty0); ctx.lineTo(g.x1 + 3, g.ty1); ctx.stroke(); }
+
+  // particule marquée
+  let sp = null;
+  if (S.sel >= 0 && parts[S.sel]) {
+    const p = parts[S.sel], xe = X(p.u * S.L), y = g.ty0 + 4 + p.v * (th - 8);
+    sp = {xe, x: xe + A * disp(p.u * S.L) * c, y, u: p.u};
+    ctx.strokeStyle = col.sel; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(xe, y - 9); ctx.lineTo(xe, y + 9); ctx.stroke();
+    ctx.fillStyle = col.sel; ctx.beginPath(); ctx.arc(sp.x, y, 5.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = withA(col.sel, 0.35); ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(sp.x, y, 9, 0, 7); ctx.stroke();
+  }
+
+  graph(g, g.g1, disp, col.disp, 'Δx', 'Déplacement', dn, an, c, X, sp);
+  graph(g, g.g2, pres, col.over, 'Δp', 'Variation de pression', an, dn, c, X, null);
+}
+
+function graph(g, top, fn, color, sym, name, knots, bellies, c, X, sp) {
+  const mid = top + g.gh / 2, a = g.gh * 0.4;
+  ctx.fillStyle = col.soft; ctx.beginPath(); ctx.roundRect(g.x0 - 8, top, g.tw + 16, g.gh, 10); ctx.fill();
+  ctx.strokeStyle = col.mut; ctx.lineWidth = 1; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(g.x0, mid); ctx.lineTo(g.x1, mid); ctx.stroke();
+  ctx.font = '700 13px Manrope, sans-serif'; ctx.fillStyle = col.ink; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText(sym, g.x0 - 14, mid);
+  ctx.font = '600 12px Manrope, sans-serif'; ctx.fillStyle = col.mut; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText(name, g.x0, top + 6);
+  // enveloppes
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = withA(color, 0.45); ctx.lineWidth = 1.2;
+  for (const s of [1, -1]) { ctx.beginPath(); for (let px = 0; px <= g.tw; px += 2) { const y = mid - s * a * fn(px / g.tw * S.L); px ? ctx.lineTo(g.x0 + px, y) : ctx.moveTo(g.x0, y); } ctx.stroke(); }
+  ctx.setLineDash([]);
+  // courbe actuelle
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  ctx.beginPath(); for (let px = 0; px <= g.tw; px += 2) { const y = mid - a * fn(px / g.tw * S.L) * c; px ? ctx.lineTo(g.x0 + px, y) : ctx.moveTo(g.x0, y); } ctx.stroke();
+  // nœuds / ventres
+  ctx.font = '700 12px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (const [arr, t, cl] of [[knots, 'N', col.ink], [bellies, 'V', color]]) for (const x of arr) {
+    ctx.fillStyle = cl; ctx.beginPath(); ctx.arc(X(x), mid, 3, 0, 7); ctx.fill();
+    ctx.fillText(t, Math.min(Math.max(X(x), g.x0 + 4), g.x1 - 4), top + g.gh + 6);
+  }
+  if (sp) {
+    const y = mid - a * fn(sp.u * S.L) * c;
+    ctx.fillStyle = col.sel; ctx.beginPath(); ctx.arc(sp.xe, y, 5.5, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = col.mut; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = 'italic 600 13px Manrope, sans-serif'; ctx.fillText('x', g.x1 + 10, mid);
+}
+
+function ui() {
+  for (const b of document.querySelectorAll('#types button')) b.setAttribute('aria-pressed', b.dataset.t === S.t);
+  $('mname').innerHTML = (S.n === 1 ? 'Mode fondamental' : `${S.n}<sup>e</sup> mode propre`) +
+    `<small>${S.n === 1 ? 'son le plus grave' : `${S.n - 1 === 1 ? '1<sup>er</sup>' : (S.n - 1) + '<sup>e</sup>'} harmonique supérieur`}</small>`;
+  $('dots').innerHTML = Array.from({length: NMAX}, (_, i) => `<b class="${i < S.n ? 'on' : ''}"></b>`).join('');
+  $('down').disabled = S.n === 1; $('up').disabled = S.n === NMAX;
+  const l = lam();
+  $('lam').textContent = fmtSig(l) + ' m';
+  $('freq').textContent = fmtSig(C / l) + ' Hz';
+  $('formula').innerHTML = `Condition <b style="white-space:nowrap">${TYPES[S.t].f}</b> &nbsp;·&nbsp; <span style="white-space:nowrap">n = ${S.n}</span> &nbsp;·&nbsp; <span style="white-space:nowrap">f = c / λ</span>`;
+  $('lenR').value = Math.min(5, S.L);
+  if (document.activeElement !== $('lenIn')) $('lenIn').value = fmt(S.L, 2);
+  $('run').textContent = S.run ? 'Pause' : 'Reprendre';
+  $('slow').setAttribute('aria-pressed', S.slow);
+  $('clear').disabled = S.sel < 0;
+  if (!S.run) draw();
+}
+
+function setLen(v) {
+  if (!isFinite(v)) return ui();
+  S.L = Math.min(10, Math.max(0.05, v)); ui();
+}
+
+document.querySelectorAll('#types button').forEach(b => b.addEventListener('click', () => { S.t = b.dataset.t; ui(); }));
+$('down').addEventListener('click', () => { if (S.n > 1) S.n--; ui(); });
+$('up').addEventListener('click', () => { if (S.n < NMAX) S.n++; ui(); });
+$('lenR').addEventListener('input', e => setLen(+e.target.value));
+$('lenIn').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('lenIn').addEventListener('change', e => setLen(parseFloat(e.target.value.replace(',', '.'))));
+$('lenIn').addEventListener('blur', () => ui());
+$('run').addEventListener('click', () => { S.run = !S.run; ui(); });
+$('slow').addEventListener('click', () => { S.slow = !S.slow; ui(); });
+$('clear').addEventListener('click', () => { S.sel = -1; ui(); });
+
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, g = geo();
+  if (my < g.ty0 - 6 || my > g.ty1 + 6) return;
+  const A = ampPx(g), c = Math.cos(S.time * 2 * Math.PI), th = g.ty1 - g.ty0;
+  let best = -1, bd = 1e9;
+  parts.forEach((p, i) => {
+    const x = g.x0 + p.u * g.tw + A * disp(p.u * S.L) * c, y = g.ty0 + 4 + p.v * (th - 8);
+    const d = (x - mx) ** 2 + (y - my) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  });
+  S.sel = best; $('hint').textContent = 'Particule marquée – elle vibre autour de sa position de repos (trait).'; ui();
+});
+
+const mq = matchMedia('(prefers-color-scheme: dark)');
+mq.addEventListener('change', () => { readColors(); draw(); });
+new MutationObserver(() => { readColors(); draw(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.run) { S.time += dt / (S.slow ? 6 : 1.8); draw(); }
+  requestAnimationFrame(loop);
+}
+readColors();
+document.fonts && document.fonts.ready.then(draw);
+ui();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
