@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformer des formules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, encourageant – outil de classe
+   IDEA: un petit clavier de formules : on compose la formule avec des touches (grandeurs et opérateurs)
+   PICTURE: la carte d’exercice : formule donnée, ligne-réponse avec curseur, clavier de touches
+   COLOUR and TYPE: même charte que « Puissances » : papier blanc, bleu encre, vert/rouge/orange ; Lexend + STIX Two
+   LAYOUT: titre + boutons, onglets, panneau avec consigne, score et cartes */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fd,#0f1626);--paper:light-dark(#ffffff,#172034);--panel:light-dark(#e9eefa,#131c2e);--line:light-dark(#dfe6f4,#22304a);--ink:light-dark(#14213d,#e8eefb);--mute:light-dark(#5b6782,#9aa8c4);--acc:light-dark(#2f5bea,#7d9cff);--chip:light-dark(#eef2fd,#1f2a44);--ok:#1f9d55;--okbg:light-dark(#e3f6ea,#123a26);--bad:#d64545;--badbg:light-dark(#fde6e6,#4a1c1f);--sol:#e8860c;--solbg:light-dark(#fff1dc,#43300f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip;
+ background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between;margin-bottom:22px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+button{font:500 16px Lexend,sans-serif;min-height:46px;padding:0 20px;border-radius:12px;border:2px solid transparent;cursor:pointer;transition:transform .12s;color:inherit}
+button:active{transform:scale(.96)}
+button:focus-visible,.build:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#new{background:var(--acc);color:#fff}
+#solve{background:var(--paper);color:var(--sol);border-color:var(--sol)}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 6px;scrollbar-width:none}
+.tab{flex:none;background:transparent;color:var(--mute);border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;padding:0 20px;font-size:17px}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{background:var(--panel);color:var(--ink);border-color:var(--line);font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(12px,2.5vw,24px);margin-top:-1px}
+.consigne{margin:0 0 6px;font-size:17px;font-weight:500}
+.how{margin:0 0 14px;color:var(--mute);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:18px}
+.score{font-weight:700;font-size:18px;white-space:nowrap}
+.prog{flex:1 1 160px;height:10px;border-radius:9px;background:var(--line);overflow:hidden;display:flex}
+.prog i{display:block;height:100%;transition:width .3s}
+</style>
+<header>
+ <h1>Transformer des formules</h1>
+ <div class="tools">
+  <button id="solve" type="button">Afficher les solutions</button>
+  <button id="new" type="button">Nouveaux exercices</button>
+ </div>
+</header>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<section class="panel" role="tabpanel">
+ <p class="consigne" id="consigne"></p>
+ <p class="how">Compose la formule avec les touches sous l’exercice : touche-les ou fais-les glisser à l’endroit voulu. Le trait de fraction et la racine ouvrent des cases : touche une case pour y écrire. Fais glisser un signe déjà placé pour le déplacer, ou hors du cadre pour l’effacer. ◂ ▸ déplacent le curseur, ⌫ efface. Quand ta formule est juste, la carte devient verte ; sinon touche « Vérifier ».</p>
+ <div class="bar">
+  <span class="score" id="score">0 / 0 réussis</span>
+  <div class="prog"><i id="pOk" style="background:var(--ok);width:0"></i><i id="pSol" style="background:var(--sol);width:0"></i></div>
+ </div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.card{position:relative;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:14px 14px 16px;box-shadow:0 6px 18px -12px rgba(20,33,61,.35);display:flex;flex-direction:column;gap:12px;transition:border-color .2s}
+.card.act{border-color:var(--acc)}
+.card.ok{border-color:var(--ok)}.card.bad{border-color:var(--bad);animation:shake .25s}.card.sol{border-color:var(--sol)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.lab{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:var(--bg);color:var(--acc);flex:none}
+.msg{font-size:14px;font-weight:600;color:var(--mute);text-align:right}
+.card.ok .msg{color:var(--ok)}.card.bad .msg{color:var(--bad)}.card.sol .msg{color:var(--sol)}
+.m{font-family:"STIX Two Text","Cambria Math",Georgia,serif}
+.m i{font-style:italic}
+.m sub,.m sup{font-size:.62em;line-height:0}
+.given{text-align:center;font-size:26px;padding:2px 0;white-space:nowrap;overflow-x:auto}
+.task{text-align:center;font-size:15px;color:var(--mute)}
+.task .m{font-size:20px;color:var(--ink)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1.2;vertical-align:middle;margin:0 3px}
+.fr>span{padding:1px 4px;display:block;text-align:center}.fr>span+span{border-top:2px solid currentColor}
+/* ligne-réponse */
+.build{display:flex;align-items:center;gap:8px;font-size:26px;min-height:72px;padding:8px 10px;border-radius:14px;background:var(--bg);border:2px dashed var(--mute);overflow-x:auto;cursor:text}
+.card.act .build{border-style:solid;border-color:var(--acc)}
+.card.ok .build{border:2px solid var(--ok);background:var(--okbg)}
+.card.bad .build{border-color:var(--bad)}
+.card.sol .build{border:2px solid var(--sol);background:var(--solbg)}
+.lhs{white-space:nowrap}
+.row{display:inline-flex;align-items:center;min-height:1.4em;padding:0 1px}
+.row.empty{min-width:1.3em;min-height:1.3em;border:1.5px dashed var(--mute);background:var(--paper);border-radius:5px}
+.row.here{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.it{display:inline-block;padding:0 1px;white-space:nowrap}
+.op{padding:0 5px;color:var(--ink)}
+.par{padding:0 1px;font-weight:300;font-size:1.15em}
+.fx{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;margin:0 2px}
+.fx>.row{justify-content:center}
+.fb{display:block;height:2px;background:currentColor;margin:4px 0}
+.sq{display:inline-flex;align-items:stretch;margin:0 2px}
+.sq .rs{font-size:1.25em;line-height:1;align-self:center;margin-right:-1px}
+.sq>.row{box-shadow:inset 0 2px 0 currentColor;padding-top:5px;padding-left:3px}
+.caret{display:inline-block;width:2px;height:1.15em;background:var(--acc);margin:0 1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* clavier */
+.pad{display:flex;flex-direction:column;gap:8px}
+.keys{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.k{min-height:46px;min-width:46px;padding:0 10px;border-radius:12px;background:var(--chip);border:2px solid var(--line);font:22px "STIX Two Text",Georgia,serif;display:inline-flex;align-items:center;justify-content:center}
+.ci{display:inline;line-height:1}
+.k.sym{background:var(--paper);border-color:var(--acc);color:var(--ink)}
+.k.ed{background:var(--bg);font:600 18px Lexend,sans-serif;color:var(--mute)}
+.k .mini{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.k .mini i{display:block;width:12px;height:9px;border:1.5px solid currentColor;border-radius:2px}
+.k .mini b{display:block;width:18px;height:2px;background:currentColor}
+.k .rt{display:inline-flex;align-items:center}.k .rt i{display:block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:2px;margin-left:1px}
+.acts{display:flex;gap:8px}
+.acts button{flex:1;min-height:44px;font-size:15px;border-radius:12px}
+.acts .clr{background:var(--bg);border-color:var(--line);color:var(--mute)}
+.acts .chk{background:var(--ink);color:var(--paper)}
+.k:not(.ed),.build .it,.build .fx,.build .sq{touch-action:none;-webkit-user-select:none;user-select:none}
+.build .it,.build .fx,.build .sq{cursor:grab}
+.ghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-60%) scale(1.1);box-shadow:0 12px 24px -10px rgba(20,33,61,.55);background:var(--paper);border-radius:10px;padding:2px 6px;font:24px "STIX Two Text",Georgia,serif;color:var(--ink)}
+.lift{opacity:.3}
+.row.hot{background:color-mix(in srgb,var(--acc) 22%,transparent);outline:2px solid var(--acc);border-radius:5px}
+.build.trash{border-color:var(--bad)}
+.card.ok .pad,.card.sol .pad,.card.ok .acts,.card.sol .acts{display:none}
+</style>
+ <div class="grid" id="grid"></div>
+</section>
+</div>
+
+<script>
+{
+const SYM={rho:'<i>ρ</i>',theta:'<i>θ</i>',Dl:'Δ<i>l</i>',Dv:'Δ<i>v</i>',Dt:'Δ<i>t</i>',Dth:'Δ<i>θ</i>',pi:'π'};
+function sym(s){if(SYM[s])return SYM[s];if(/^\d+$/.test(s))return s;
+ let m=s.match(/^(.+)sq$/);if(m)return sym(m[1])+'<sup>2</sup>';
+ m=s.match(/^([^_]+)_(.+)$/);if(m)return sym(m[1])+`<sub>${m[2]}</sub>`;return`<i>${s}</i>`}
+const prod=l=>l.map(sym).join(' · ');
+const fr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const frac=(n,d)=>d.length?fr(n.length?prod(n):'1',prod(d)):prod(n);
+const A=(x,g1,op,g2,d,root)=>({x,ans:{g1,op,g2,d,root:!!root}});
+
+/* ---------- formules « produit / quotient » (exercices 1–3) ---------- */
+const FIXED=new Set(['2','pi','vsq']);
+const F1=[
+ {L:'v',N:['d'],D:['t']},{L:'rho',N:['m'],D:['V']},{L:'p',N:['F'],D:['S']},{L:'P',N:['W'],D:['t']},
+ {L:'I',N:['U'],D:['R']},{L:'a',N:['Dv'],D:['Dt']},{L:'F',N:['m','a'],D:[]},{L:'P',N:['U','I'],D:[]},
+ {L:'U',N:['R','I'],D:[]},{L:'W',N:['F','d'],D:[]},{L:'F',N:['k','Dl'],D:[]},{L:'E',N:['P','t'],D:[]},
+ {L:'Q',N:['I','t'],D:[]},{L:'P',N:['m','g'],D:[]}
+];
+const F2=[
+ {L:'E_p',N:['m','g','h'],D:[]},{L:'Q',N:['m','c','Dth'],D:[]},{L:'p',N:['rho','g','h'],D:[]},
+ {L:'E',N:['U','I','t'],D:[]},{L:'E_c',N:['m','vsq'],D:['2']},{L:'P',N:['m','g','h'],D:['t']},
+ {L:'v',N:['2','pi','r'],D:['T']},{L:'P',N:['F','d'],D:['t']},{L:'W',N:['U','I','t'],D:[]},
+ {L:'rho',N:['m'],D:['S','h']}
+];
+function mono(f){const opts=[...f.N,...f.D].filter(s=>!FIXED.has(s)),x=opts[Math.floor(Math.random()*opts.length)];let t;
+ if(f.N.includes(x)){const r=[...f.N];r.splice(r.indexOf(x),1);t=A(x,[f.L,...f.D],'+',[],r)}
+ else{const r=[...f.D];r.splice(r.indexOf(x),1);t=A(x,[...f.N],'+',[],[f.L,...r])}
+ t.given=`${sym(f.L)} <span>=</span> ${frac(f.N,f.D)}`;return t}
+
+/* ---------- formules avec + et − (exercice 4) ---------- */
+const S=sym,M=(...l)=>prod(l);
+const SUMS=[
+ {g:`${S('v')} = ${S('v_0')} + ${M('a','t')}`,t:[A('v_0',['v'],'-',['a','t'],[]),A('a',['v'],'-',['v_0'],['t']),A('t',['v'],'-',['v_0'],['a'])]},
+ {g:`${S('x')} = ${S('x_0')} + ${M('v','t')}`,t:[A('x_0',['x'],'-',['v','t'],[]),A('v',['x'],'-',['x_0'],['t']),A('t',['x'],'-',['x_0'],['v'])]},
+ {g:`${S('U')} = ${S('U_1')} + ${S('U_2')}`,t:[A('U_1',['U'],'-',['U_2'],[]),A('U_2',['U'],'-',['U_1'],[])]},
+ {g:`${S('R')} = ${S('R_1')} + ${S('R_2')}`,t:[A('R_1',['R'],'-',['R_2'],[]),A('R_2',['R'],'-',['R_1'],[])]},
+ {g:`${S('I')} = ${S('I_1')} + ${S('I_2')}`,t:[A('I_1',['I'],'-',['I_2'],[]),A('I_2',['I'],'-',['I_1'],[])]},
+ {g:`${S('E_m')} = ${S('E_c')} + ${S('E_p')}`,t:[A('E_c',['E_m'],'-',['E_p'],[]),A('E_p',['E_m'],'-',['E_c'],[])]},
+ {g:`${S('T')} = ${S('theta')} + 273`,t:[A('theta',['T'],'-',['273'],[])]},
+ {g:`${S('Dl')} = ${S('l')} − ${S('l_0')}`,t:[A('l',['l_0'],'+',['Dl'],[]),A('l_0',['l'],'-',['Dl'],[])]},
+ {g:`${S('Dth')} = ${S('theta_f')} − ${S('theta_i')}`,t:[A('theta_f',['theta_i'],'+',['Dth'],[]),A('theta_i',['theta_f'],'-',['Dth'],[])]},
+ {g:`${S('p')} = ${S('p_0')} + ${M('rho','g','h')}`,t:[A('p_0',['p'],'-',['rho','g','h'],[]),A('h',['p'],'-',['p_0'],['rho','g']),A('rho',['p'],'-',['p_0'],['g','h'])]},
+ {g:`${S('U')} = ${S('E')} − ${M('r','I')}`,t:[A('E',['U'],'+',['r','I'],[]),A('r',['E'],'-',['U'],['I']),A('I',['E'],'-',['U'],['r'])]}
+];
+/* ---------- formules avec racine carrée (exercice 5) ---------- */
+const ROOTS=[
+ {g:`${S('E_c')} = ${fr(M('m','vsq'),'2')}`,t:[A('v',['2','E_c'],'+',[],['m'],1),A('m',['2','E_c'],'+',[],['vsq'])]},
+ {g:`${S('P')} = ${fr(S('Usq'),S('R'))}`,t:[A('U',['P','R'],'+',[],[],1),A('R',['Usq'],'+',[],['P'])]},
+ {g:`${S('P')} = ${M('R','Isq')}`,t:[A('I',['P'],'+',[],['R'],1),A('R',['P'],'+',[],['Isq'])]},
+ {g:`${S('E')} = ${M('m','csq')}`,t:[A('c',['E'],'+',[],['m'],1),A('m',['E'],'+',[],['csq'])]},
+ {g:`${S('E_p')} = ${fr(M('k','xsq'),'2')}`,t:[A('x',['2','E_p'],'+',[],['k'],1),A('k',['2','E_p'],'+',[],['xsq'])]},
+ {g:`${S('csq')} = ${S('asq')} + ${S('bsq')}`,t:[A('c',['asq'],'+',['bsq'],[],1),A('a',['csq'],'-',['bsq'],[],1),A('b',['csq'],'-',['asq'],[],1)]},
+ {g:`${S('F')} = ${fr(M('G','m','M'),S('dsq'))}`,t:[A('d',['G','m','M'],'+',[],['F'],1),A('M',['F','dsq'],'+',[],['G','m'])]},
+ {g:`${S('a')} = ${fr(S('vsq'),S('r'))}`,t:[A('v',['a','r'],'+',[],[],1),A('r',['vsq'],'+',[],['a'])]},
+ {g:`${S('d')} = ${fr(M('a','tsq'),'2')}`,t:[A('t',['2','d'],'+',[],['a'],1),A('a',['2','d'],'+',[],['tsq'])]}
+];
+
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* =============================================================
+   Arbre de la formule de l’élève
+   Row = {items:[...]}   item : {t:'s',s} grandeur | {t:'o',o} opérateur (+ - * ( ))
+                                 {t:'f',n:Row,d:Row} fraction | {t:'r',a:Row} racine
+   ============================================================= */
+const R=()=>({items:[]});
+const kids=it=>it.t==='f'?[it.n,it.d]:it.t==='r'?[it.a]:[];
+function positions(row){const out=[];row.items.forEach((it,i)=>{out.push({row,i});kids(it).forEach(k=>out.push(...positions(k)))});out.push({row,i:row.items.length});return out}
+function parentOf(root,row){for(let i=0;i<root.items.length;i++){const it=root.items[i];for(const k of kids(it)){if(k===row)return{row:root,i,it};const p=parentOf(k,row);if(p)return p}}return null}
+
+/* évaluation numérique (vérifie toute écriture équivalente) */
+function evalRow(row,V){const it=row.items;let p=0;
+ const peek=()=>it[p];const isOp=(x,o)=>x&&x.t==='o'&&x.o===o;
+ function expr(){let v=term();while(isOp(peek(),'+')||isOp(peek(),'-')){const o=it[p++].o;const w=term();v=o==='+'?v+w:v-w}return v}
+ function term(){let v=fac();for(;;){if(isOp(peek(),'*')){p++;v*=fac()}else if(peek()&&(peek().t!=='o'||peek().o==='('))v*=fac();else break}return v}
+ function fac(){const x=it[p];if(!x)return NaN;
+  if(isOp(x,'-')){p++;return -fac()}
+  if(isOp(x,'(')){p++;const v=expr();if(!isOp(peek(),')'))return NaN;p++;return v}
+  p++;if(x.t==='s')return V(x.s);if(x.t==='f')return evalRow(x.n,V)/evalRow(x.d,V);if(x.t==='r')return Math.sqrt(evalRow(x.a,V));return NaN}
+ const v=expr();return p===it.length?v:NaN}
+function valuesFor(){const b={};return s=>{if(/^\d+$/.test(s))return+s;if(s==='pi')return Math.PI;
+ const m=s.match(/^(.+)sq$/);const k=m?m[1]:s;if(!(k in b))b[k]=1.3+Math.random()*8;return m?b[k]**2:b[k]}}
+function expected(a,V){const P=l=>l.reduce((x,s)=>x*V(s),1);let n=P(a.g1);if(a.g2.length)n+=(a.op==='+'?1:-1)*P(a.g2);const v=n/P(a.d);return a.root?Math.sqrt(v):v}
+function isRight(e){if(!e.root.items.length)return false;let tries=0,good=0;
+ while(good<5&&tries<200){tries++;const V=valuesFor(),x=expected(e.ans,V);if(!isFinite(x))continue;
+  const y=evalRow(e.root,V);if(!isFinite(y)||Math.abs(x-y)>1e-7*Math.max(1,Math.abs(x)))return false;good++}
+ return good>=3}
+
+/* ---------- Cartes ---------- */
+function card(t,given){const a=t.ans,toks=shuffle([...new Set([...a.g1,...a.g2,...a.d])]);
+ const root=R();return{x:t.x,ans:a,given:given??t.given,toks,root,cur:{row:root,i:0},state:''}}
+const fromList=(L,n)=>shuffle(L).slice(0,n).map(f=>card(pick(f.t),f.g));
+const monos=(L,n)=>shuffle(L).slice(0,n).map(f=>card(mono(f)));
+const SETS=[
+ {name:'Exercice 1',cons:'Isoler la grandeur demandée (formules à trois grandeurs).',make:()=>monos(F1,6)},
+ {name:'Exercice 2',cons:'Isoler la grandeur demandée (formules à quatre grandeurs ou plus).',make:()=>monos(F2,6)},
+ {name:'Exercice 3',cons:'Mélange : isoler la grandeur demandée.',make:()=>shuffle([...monos(F1,3),...monos(F2,3)])},
+ {name:'Exercice 4',cons:'Formules avec + et − : isoler la grandeur demandée.',make:()=>fromList(SUMS,6)},
+ {name:'Exercice 5',cons:'Formules avec des carrés : isoler la grandeur demandée (parfois avec une racine carrée).',make:()=>fromList(ROOTS,6)},
+ {name:'Exercice 6',cons:'Grand mélange : produits, quotients, sommes et racines.',make:()=>shuffle([...monos([...F1,...F2],2),...fromList(SUMS,2),...fromList(ROOTS,2)])}
+];
+
+/* ---------- Affichage ---------- */
+const $=id=>document.getElementById(id),grid=$('grid'),tabs=$('tabs');let cur=0,active=-1;
+tabs.innerHTML=SETS.map((s,i)=>`<button class="tab" role="tab" type="button" data-t="${i}" aria-selected="false">${s.name}</button>`).join('');
+SETS.forEach(s=>s.ex=s.make());
+const LOCK=e=>e.state==='ok'||e.state==='sol';
+const OPS={'+':'+','-':'−','*':'·','(':'(',')':')'};
+function rowHTML(row,e,reg,showCaret){const id=reg.push(row)-1;const here=showCaret&&e.cur.row===row;let h='';
+ row.items.forEach((it,k)=>{if(here&&e.cur.i===k)h+='<span class="caret"></span>';
+  const a=`data-r="${id}" data-k="${k}"`;
+  if(it.t==='s')h+=`<span class="it" ${a}>${sym(it.s)}</span>`;
+  else if(it.t==='o')h+=`<span class="it ${it.o==='('||it.o===')'?'par':'op'}" ${a}>${OPS[it.o]}</span>`;
+  else if(it.t==='f')h+=`<span class="fx" ${a}>${rowHTML(it.n,e,reg,showCaret)}<span class="fb"></span>${rowHTML(it.d,e,reg,showCaret)}</span>`;
+  else h+=`<span class="sq" ${a}><span class="rs">√</span>${rowHTML(it.a,e,reg,showCaret)}</span>`});
+ if(here&&e.cur.i===row.items.length)h+='<span class="caret"></span>';
+ return`<span class="row${row.items.length?'':' empty'}${here?' here':''}" data-r="${id}">${h}</span>`}
+const KEYS=[['+','<b>+</b>','plus'],['-','<b>−</b>','moins'],['*','<b>·</b>','fois'],['frac','<span class="mini"><i></i><b></b><i></i></span>','trait de fraction'],['root','<span class="rt">√<i></i></span>','racine carrée'],['(','(','parenthèse ouvrante'],[')',')','parenthèse fermante']];
+function cardHTML(e,i){const reg=[];e.reg=reg;
+ const msg={ok:'Bravo !',bad:'Pas encore juste… modifie ta formule.',sol:'Solution'}[e.state]||'';
+ return`<article class="card ${e.state}${i===active&&!LOCK(e)?' act':''}" data-i="${i}">
+  <div class="top"><div class="lab">${'abcdefgh'[i]}</div><div class="msg" aria-live="polite">${msg}</div></div>
+  <div class="given m">${e.given}</div>
+  <div class="task">Isoler <span class="m">${sym(e.x)}</span> :</div>
+  <div class="build m" tabindex="0" aria-label="ta formule"><span class="lhs">${sym(e.x)} =</span>${rowHTML(e.root,e,reg,i===active&&!LOCK(e))}</div>
+  <div class="pad">
+   <div class="keys">${e.toks.map(s=>`<button type="button" class="k sym m" data-key="s:${s}" aria-label="${s}"><span class="ci">${sym(s)}</span></button>`).join('')}</div>
+   <div class="keys">${KEYS.map(([k,h,l])=>`<button type="button" class="k m" data-key="${k}" aria-label="${l}">${h}</button>`).join('')}
+    <button type="button" class="k ed" data-key="left" aria-label="curseur à gauche">◂</button><button type="button" class="k ed" data-key="right" aria-label="curseur à droite">▸</button><button type="button" class="k ed" data-key="back" aria-label="effacer">⌫</button></div>
+  </div>
+  <div class="acts"><button type="button" class="clr" data-key="clear">Tout effacer</button><button type="button" class="chk" data-key="check">Vérifier</button></div>
+ </article>`}
+function render(){grid.innerHTML=SETS[cur].ex.map(cardHTML).join('');update()}
+function renderCard(i){const old=grid.querySelector(`.card[data-i="${i}"]`);if(!old)return;const t=document.createElement('div');t.innerHTML=cardHTML(SETS[cur].ex[i],i);old.replaceWith(t.firstElementChild);update()}
+function update(){const ex=SETS[cur].ex,ok=ex.filter(e=>e.state==='ok').length,sol=ex.filter(e=>e.state==='sol').length,t=ex.length||1;
+ $('score').textContent=`${ok} / ${ex.length} réussis`+(sol?` · ${sol} affichés`:'');$('pOk').style.width=ok/t*100+'%';$('pSol').style.width=sol/t*100+'%'}
+function show(t){cur=t;active=-1;tabs.querySelectorAll('.tab').forEach((b,i)=>b.setAttribute('aria-selected',i===t));$('consigne').textContent=SETS[t].cons;render()}
+function setActive(i){if(active===i)return;const old=active;active=i;if(old>=0)renderCard(old)}
+
+/* ---------- Édition ---------- */
+function key(i,k){const e=SETS[cur].ex[i];if(LOCK(e))return;setActive(i);const c=e.cur;
+ if(k.startsWith('s:'))c.row.items.splice(c.i++,0,{t:'s',s:k.slice(2)});
+ else if(OPS[k])c.row.items.splice(c.i++,0,{t:'o',o:k});
+ else if(k==='frac'){const it={t:'f',n:R(),d:R()};c.row.items.splice(c.i,0,it);e.cur={row:it.n,i:0}}
+ else if(k==='root'){const it={t:'r',a:R()};c.row.items.splice(c.i,0,it);e.cur={row:it.a,i:0}}
+ else if(k==='left'||k==='right'){const L=positions(e.root),j=L.findIndex(p=>p.row===c.row&&p.i===c.i),n=L[j+(k==='left'?-1:1)];if(n)e.cur=n}
+ else if(k==='back'){if(c.i>0){c.row.items.splice(c.i-1,1);c.i--}
+  else{const p=parentOf(e.root,c.row);if(p){if(kids(p.it).every(r=>!r.items.length)){p.row.items.splice(p.i,1);e.cur={row:p.row,i:p.i}}
+   else{const L=positions(e.root),j=L.findIndex(q=>q.row===c.row&&q.i===c.i);if(j>0)e.cur=L[j-1]}}}}
+ else if(k==='clear'){e.root=R();e.cur={row:e.root,i:0}}
+ if(k==='check'){e.state=isRight(e)?'ok':'bad'}
+ else e.state=isRight(e)?'ok':'';
+ renderCard(i)}
+function solve(){SETS[cur].ex.forEach(e=>{if(e.state==='ok')return;const a=e.ans;
+ const prodItems=l=>l.flatMap((s,j)=>j?[{t:'o',o:'*'},{t:'s',s}]:[{t:'s',s}]);
+ const num={items:[...prodItems(a.g1),...(a.g2.length?[{t:'o',o:a.op},...prodItems(a.g2)]:[])]};
+ let body=a.d.length?{items:[{t:'f',n:num,d:{items:prodItems(a.d)}}]}:num;
+ if(a.root)body={items:[{t:'r',a:body}]};e.root=body;e.cur={row:body,i:body.items.length};e.state='sol'});active=-1;render()}
+
+grid.addEventListener('click',ev=>{const cardEl=ev.target.closest('.card');if(!cardEl)return;const i=+cardEl.dataset.i,e=SETS[cur].ex[i];
+ const b=ev.target.closest('[data-key]');if(b){key(i,b.dataset.key);const nb=grid.querySelector(`.card[data-i="${i}"] [data-key="${b.dataset.key}"]`);nb&&nb.focus({preventScroll:true});return}
+ if(LOCK(e))return;const t=ev.target.closest('[data-r]');
+ if(t&&ev.target.closest('.build')){const row=e.reg[+t.dataset.r];
+  if(t.dataset.k!==undefined)e.cur={row,i:+t.dataset.k+1};else e.cur={row,i:row.items.length};
+  setActive(i);renderCard(i);return}
+ if(ev.target.closest('.build')){setActive(i);renderCard(i)}});
+grid.addEventListener('keydown',ev=>{const b=ev.target.closest('.build');if(!b)return;const i=+b.closest('.card').dataset.i;
+ const map={Backspace:'back',ArrowLeft:'left',ArrowRight:'right','+':'+','-':'-','*':'*','/':'frac','(':'(',')':')'};
+ if(map[ev.key]){ev.preventDefault();key(i,map[ev.key]);grid.querySelector(`.card[data-i="${i}"] .build`)?.focus()}});
+
+
+/* ---------- Glisser-déposer (en plus des touches) ---------- */
+let drag=null,noClick=false;
+function contains(it,row){return kids(it).some(k=>k===row||k.items.some(x=>contains(x,row)))}
+function dropSpot(e,cardEl,x,y){const el=document.elementFromPoint(x,y);const build=cardEl.querySelector('.build');
+ if(!el||!build.contains(el))return null;
+ const rowEl=el.closest('.row')||build.querySelector(':scope > .row');if(!rowEl||!build.contains(rowEl))return null;
+ const row=e.reg[+rowEl.dataset.r];let idx=0;
+ [...rowEl.children].filter(c=>c.dataset.k!==undefined).forEach(c=>{const r=c.getBoundingClientRect();if(x>r.left+r.width/2)idx=+c.dataset.k+1});
+ return{row,idx,rowEl}}
+function finish(i,e){e.state=isRight(e)?'ok':'';renderCard(i)}
+grid.addEventListener('pointerdown',ev=>{if(ev.button>0)return;const cardEl=ev.target.closest('.card');if(!cardEl)return;
+ const i=+cardEl.dataset.i,e=SETS[cur].ex[i];if(LOCK(e))return;
+ const keyEl=ev.target.closest('.k:not(.ed)');const itemEl=!keyEl&&ev.target.closest('.build [data-k]');
+ if(!keyEl&&!itemEl)return;
+ drag={i,e,cardEl,src:keyEl||itemEl,isKey:!!keyEl,x:ev.clientX,y:ev.clientY,moved:false,pid:ev.pointerId};
+ try{drag.src.setPointerCapture(ev.pointerId)}catch(_){}});
+grid.addEventListener('pointermove',ev=>{const d=drag;if(!d||ev.pointerId!==d.pid)return;
+ if(!d.moved){if(Math.hypot(ev.clientX-d.x,ev.clientY-d.y)<8)return;d.moved=true;setActive(d.i);
+  d.cardEl=grid.querySelector(`.card[data-i="${d.i}"]`)||d.cardEl;
+  if(!d.isKey){const r=d.e.reg[+d.src.dataset.r];d.item={row:r,k:+d.src.dataset.k}}
+  else d.key=d.src.dataset.key;
+  d.ghost=document.createElement('div');d.ghost.className='ghost m';d.ghost.innerHTML=d.src.innerHTML;document.body.appendChild(d.ghost);
+  const live=d.isKey?null:d.cardEl.querySelector(`.build [data-r="${d.src.dataset.r}"][data-k="${d.src.dataset.k}"]`);if(live)live.classList.add('lift')}
+ d.ghost.style.left=ev.clientX+'px';d.ghost.style.top=ev.clientY+'px';
+ d.cardEl.querySelectorAll('.row.hot').forEach(r=>r.classList.remove('hot'));
+ const spot=dropSpot(d.e,d.cardEl,ev.clientX,ev.clientY);if(spot)spot.rowEl.classList.add('hot');
+ d.cardEl.querySelector('.build').classList.toggle('trash',!d.isKey&&!spot)});
+function endDrag(ev,cancel){const d=drag;if(!d||ev.pointerId!==d.pid)return;drag=null;if(!d.moved)return;
+ noClick=true;setTimeout(()=>noClick=false,0);d.ghost.remove();
+ const spot=cancel?null:dropSpot(d.e,d.cardEl,ev.clientX,ev.clientY),e=d.e;
+ if(d.isKey){if(spot){e.cur={row:spot.row,i:spot.idx};key(d.i,d.key)}else renderCard(d.i);return}
+ const it=d.item.row.items[d.item.k];
+ if(spot&&(spot.row===d.item.row||!contains(it,spot.row))){
+  d.item.row.items.splice(d.item.k,1);let idx=spot.idx;if(spot.row===d.item.row&&idx>d.item.k)idx--;
+  spot.row.items.splice(idx,0,it);e.cur={row:spot.row,i:idx+1}}
+ else if(!spot&&!cancel){d.item.row.items.splice(d.item.k,1);e.cur={row:e.root,i:e.root.items.length}}
+ finish(d.i,e)}
+grid.addEventListener('pointerup',ev=>endDrag(ev,false));
+grid.addEventListener('pointercancel',ev=>endDrag(ev,true));
+grid.addEventListener('click',ev=>{if(noClick){ev.stopImmediatePropagation();ev.preventDefault()}},true);
+tabs.addEventListener('click',ev=>{const b=ev.target.closest('.tab');if(!b)return;show(+b.dataset.t);try{history.replaceState(null,'','#exercice-'+(+b.dataset.t+1))}catch(_){}});
+$('new').addEventListener('click',()=>{SETS[cur].ex=SETS[cur].make();active=-1;render()});
+$('solve').addEventListener('click',solve);
+const hm=location.hash.match(/^#exercice-([1-6])$/);show(hm?+hm[1]-1:0);
+}
+</script>
+</body>
+</html>
